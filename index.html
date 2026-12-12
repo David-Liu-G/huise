@@ -16,7 +16,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#1c2430;color:#fff}
-body{display:grid;place-items:center}
+body{display:grid;place-items:center;height:100dvh}
 main{position:relative;width:min(100vw,177.77778vh);width:min(100vw,177.77778dvh);aspect-ratio:16/9;overflow:hidden;background:#f6f3ed;container-type:inline-size}
 canvas{display:block;width:100%;height:100%}
 button{cursor:pointer;color:#303c49;background:#fffdf5a8;border:1px solid #37455160;border-radius:50%;width:3.65cqw;height:3.65cqw;min-width:30px;min-height:30px;padding:0;display:grid;place-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:background .2s}
@@ -92,7 +92,7 @@ function paper(){
  f.putImageData(d,0,0);return e
 }
 const texture=paper(),layers=[];
-let zoom=0;
+let zoom=0,look=0,ready=false;
 const ground=()=>506;
 const D=navigator.maxTouchPoints?1:1.5;
 canvas.width=W*D;canvas.height=H*D;ctx.scale(D,D);
@@ -154,7 +154,7 @@ function lakeSound(dt){
 }
 function water(){
  for(let [u,v,r,a] of glints){
- let X=((u-cam*(.78+(v-428)*.0018)+sin(time+a)*6)%W+W)%W;
+ let X=((u-cam*(scrollRatio+(v-428)*.0026)+sin(time+a)*6)%(W+68)+W+68)%(W+68)-34;
  let k=.5+.5*sin(time*2+a*4);
  c.save();fade(k*.74);
  oval(X,v,r*(.22+.77*k),v<475?.58:.9,'#fff9e6');
@@ -230,7 +230,7 @@ function bank(){
  if(u<-400||u>1480)continue;
  for(let i=-2;i<=3;i++){
  let v=u+79*i,k=[.33,.6,.88,.6,.41,.2][i+2]*(j%2?.91:1);
- if(v>240&&v<800)k*=.75;
+ k*=.86+.1*cos(j*4+i);
  at(v,662,i%2?-k:k,k,.058*sin(time*.87+i+j));
  let art=clusters[0][(i+j+3)%3];
  let t=clamp((end-2.6-abs(v-palm())*.001)*2.2);
@@ -270,8 +270,8 @@ function reflection(){
 }
 function awakened(){
  for(let b of beds){
- if(!b.t||abs(b.x-cam-W/2)>W/2+350)continue;
- let t=clamp((time-b.t)/2.6),u=b.x-cam,r=t*(2-t)*325;
+ if(!b.t||abs(b.anchor-cam*scrollRatio-W/2)>W/2+350)continue;
+ let t=clamp((time-b.t)/2.6),u=b.anchor-cam*scrollRatio,r=t*(2-t)*325;
  c=wc;scenery('color');
  let g=c.createRadialGradient(u,451,0,u,451,r+.1);
  g.addColorStop(0,'#ffffffff');g.addColorStop(.34,'#ffffffdc');g.addColorStop(.73,'#ffffff47');g.addColorStop(1,'#fff0');
@@ -285,14 +285,14 @@ function fireflies(){
  if(!s.t||time-s.t<.95||end>2.18)continue;
  let angle=time*1.86+j*TAU/3;
  let weight=clamp((time-s.t-.95)*1.3);
- let u=x-cam-rig.follow*(77+24*sin(angle)),v=401+36*cos(angle)+18*sin(angle*.65)-64*(1-abs(rig.follow));
+ let u=x-cam-rig.follow*(89+24*sin(angle)),v=416+32*cos(angle)+14*sin(angle*.65)-92*(1-abs(rig.follow));
  let merge=clamp((end-.12*j)/1.55);
  let progress=merge*merge*(3-merge);
  let X=mix(u,palm(),progress)+sin(merge*PI)*(j-1)*82;
  let Y=mix(v,palmY,progress);
  at(X,Y);fade(weight*clamp((2.18-end)*2));
  halo(0,0,19,'#ffcf63ec');diamond(0,0,8,'#dc8a26');diamond(0,0,6,'#fffbe3');
- for(let k=1;k<=7;k++){fade(.89);circle(-dir*k*2,3*sin(angle+k/3),1.4-k*.13,'#ffdb8b')}
+ for(let k=1;k<=7;k++){fade(.89);circle(-rig.follow*k*2,3*sin(angle+k/3),1.4-k*.13,'#ffdb8b')}
  done()
  }
 }
@@ -316,7 +316,7 @@ function ring(x,y,r,col,width=1){circle(x,y,r,null,col,width)}
 let portrait;
 const night='#0d1135',lapis='#283b84',silk='#ffda88';
 // Rig state is advanced once per frame, shared by the girl and her reflection.
-const bodyScale=1.34,cycle=128;
+const bodyScale=1.155,cycle=116,headScale=.85;
 function ease(a,b,x){let n=clamp((x-a)/(b-a));return n*n*(3-2*n)}
 function newPose(){
  return {turn:1,trail:1,drag:1,speed:0,gust:0,follow:1,back:0,settle:0,
@@ -340,7 +340,7 @@ function animate(dt,moved){
  const n=max(1,Math.ceil(dt*120)),u=dt/n;
  for(let j=0;j<n;j++)for(let i=0;i<16;i++){
  let link=q.locks[i],f=i/15;
- let target=q.turn*(.69+.54*q.speed+.36*q.gust+.09*cos(time*2.15-f*4)
+ let target=q.turn*(.69+.54*q.speed+.48*q.gust+.09*cos(time*2.15-f*4)
  +.19*cos(f*5.8-time*2.7)*f+.1*walk*sin(stride*2-f*4)+.21*cos(f*6.1));
  if(i)target=mix(target,q.locks[i-1].angle,.56);
  let k=34-14*f;
@@ -363,7 +363,7 @@ function heel(j,phase,walk,bob){
  let step=p<.5?1-4*p:-1+2*u-1.08*sin(TAU*u)/PI;
  let foot=mix(j*4.3,reach*step,walk);
  let lift=walk*arc*(11.4+2.2*sin(TAU*u));
- let a=walk*(.60*arc*cos(PI*u)-.10*ease(.34,.49,p)*(1-arc));
+ let a=walk*arc*(.55*cos(PI*u)-.09);
  let y=-2.35-lift;
  let dx=foot-j*2,dy=y+58-bob,span=Math.hypot(dx,dy);
  let flex=sqrt(max(0,31.4**2-span**2/4));
@@ -385,7 +385,12 @@ function backHead(){
  render(p,null,i%2?'#395092a8':'#121a4dc0',.85)
  }
  for(let k=0;k<5;k++)oval(-5+2*cos(k*TAU/5),5+2*sin(k*TAU/5),1.48,2,cream,k*TAU/5);
- circle(-5,5,1.2,gold);done()
+ circle(-5,5,1.2,gold);
+ path('M-13 0Q-18 -15 -2 -14Q-17 -10 -13 0M8 -11Q15 -6 16 1Q13 -4 10 -4M-8 -10Q-21 -7 -20 1Q-17 -5 -9 -5',lapis);
+ path('M-12 -4Q-3 7 10 7M-4 8Q10 0 10 -8',null,'#5774b3aa',1);
+ path('M-11 2Q-3 11 7 8',null,silk,.61);
+ oval(0,10,4.5,3,night);diamond(0,9,2.9,cream,.75);
+ done()
 }
 function garmentRibbon(t,length,level,size,col,k,facing){
  let hi=[],lo=[],thread=[];
@@ -405,11 +410,11 @@ function plait(t,bend,song,walk,facing){
  let px=0,py=0;
  for(let i=0;i<16;i++){
  let a=rig.locks[i].angle,v=i/16;
- px-=facing*sin(a)*(5.9-v*2.15);py+=cos(a)*(5.9-v*2.15);
+ px-=facing*sin(a)*(5.58-v*2.07);py+=cos(a)*(5.58-v*2.07);
  pts.push([px,py])
  }
  for(let i=15;i>=0;i--){
- let [X,Y]=pts[i],[u,v]=pts[i+1],r=1.13-i*.045;
+ let [X,Y]=pts[i],[u,v]=pts[i+1],r=1.02-i*.042;
  at(X,Y,1,r,Math.atan2(v-Y,u-X));
  oval(3,0,4.7,3.8,night);
  for(let k of [-1,1]){
@@ -426,13 +431,13 @@ function plait(t,bend,song,walk,facing){
  circle(0,0,2,'#bf7626');diamond(0,0,3.4,cream,.72);done()
 }
 function robe(t,phase,song,walk){
- let f=sin(t*3.22),sweep=(rig.turn<0?-1:1)*rig.trail;
- let flare=rig.speed*7+rig.settle*9;
+ let f=sin(t*2.85),sweep=(rig.turn<0?-1:1)*rig.trail;
+ let flare=rig.speed*6+rig.settle*8;
  let center=-sweep*(11+9*rig.speed+2.6*f);
- let left=center-(31+flare+2*f),right=center+31+flare+walk*(10+3*cos(phase*2-.3));
+ let left=center-(29+flare+1.6*f),right=center+29+flare+walk*(14+3*cos(phase*2-.3));
  let rear=-21+cos(t*3.3)*3-rig.speed*6-rig.settle*9+3*walk*sin(phase*2-1.9);
  let h=-17-rig.settle*5+2.3*sin(phase*2-.4)*walk;
- if(sweep<0)[rear,h]=[h,rear];
+ let blend=ease(.5,-.5,sweep);[rear,h]=[mix(rear,h,blend),mix(h,rear,blend)];
  let rim=(u)=>{
  let X=mix(left,right,u),Y=mix(rear,h,u)+(6-3.4*walk)*sin(u*PI)+2.2*sin(u*PI*3+t*3.5)+walk*1.7*cos(phase*2+u*4)-4*sin(PI*u)*u;
  return [X,Y]
@@ -455,7 +460,7 @@ function robe(t,phase,song,walk){
  render(a,i%2?'#07103390':'#5169b131')
  }
  for(let i=0;i<72;i++){
- let X=sin(i*56.44)*31-9,Y=-11-((31.795*i)%46);
+ let X=sin(i*56.44)*27-8,Y=-11-((31.795*i)%46);
  circle(X,Y,.23+.47*(sin(i*8.87)*.5+.5),i%3?'#fff3cfb8':'#d1e7ff7a')
  }
  for(let j of [1.9,4,9]){
@@ -466,7 +471,11 @@ function robe(t,phase,song,walk){
  let [u,v]=rim(j/13);
  diamond(u,v-6.5,j%3?1:2.4,'#ffeab2',.65)
  }
- at(-6+f*1.5,-32,1,1,-.19);
+ // Sew the crescent to the cloth, above the uppermost trim even at full lift.
+ let motifX=center*.46+f*.86;
+ let motifU=clamp((motifX-left)/(right-left));
+ let motifY=min(-34,rim(motifU)[1]-19);
+ at(motifX,motifY,.92,.92,-.19+.04*f);
  path('M4 -7C-8 -8 -9 7 2 7Q7 7 9 2C4 8 -7 -1 4 -7','#ffdf97');
  diamond(4,-2,4.1,cream,.64);diamond(-8,-8,2,'#ffe7a9',.66);done();
  done()
@@ -481,7 +490,7 @@ function girl(){
  const lift=sin(age*PI*3.18)*song;
  const facing=rig.turn<0?-1:1;
  const side=ease(0,1,abs(rig.turn)),breath=sin(t*2.15);
- let bob=(1.06*breath*(1-walk)+walk*(2.05*cos(2*phase-.36)-1.12)+1.62*gather-2.55*song-.63*lift+1.2*rig.back);
+ let bob=(.96*breath*(1-walk)+walk*(1.76*cos(2*phase-.36)-1.04)+1.62*gather-2.55*song-.63*lift+1.2*rig.back);
  let lean=side*(walk*(4.1+1.04*sin(phase*2-.82))-song*3.3+gather*2.4+.53*sin(t*2.15-.45));
  at(x-cam,ground(x),facing*bodyScale,bodyScale);
  oval(0,1,26,2.4,'#17254943');
@@ -495,18 +504,18 @@ function girl(){
  let a=side*(-.19+.52*swing+.04*breath)+k*rig.back*.26;
  let b=side*(-.12-.48*k*cos(phase-.43)*walk+.28*walk+.07*breath);
  a=mix(a,k>0?-.22:-.44,gather);b=mix(b,k>0?1.13:.42,gather);
- a=mix(a,k>0?1.28+.047*lift:-1.04-.08*lift,open);
- b=mix(b,k>0?2.05+.11*lift:-1.31+.09*lift,open);
- let elbow=lean+22.6*sin(a),Y=-94+22.6*cos(a);
+ a=mix(a,k>0?1.28+.047*lift:-.92-.06*lift,open);
+ b=mix(b,k>0?2.05+.11*lift:-1.19+.09*lift,open);
+ let elbow=lean+22*sin(a),Y=-97+22*cos(a);
  let palm=elbow+20.7*sin(b),V=Y+20.7*cos(b);
  let shade=k===1?'#1b2853':'#090f2c';
- poly([[lean,-94],[elbow,Y]],null,shade,5.35);
+ poly([[lean,-97],[elbow,Y]],null,shade,5.35);
  let fore=-Math.atan2(palm-elbow,V-Y);
  at(elbow,Y,1,Math.hypot(palm-elbow,V-Y)/21,fore);
  path('M-2.45 -1Q-3.2 3 -1.43 21L1.4 21Q2.75 8 2.3 -1Z',shade);
  path('M-2.35 1Q-2.45 4 -1.5 16',null,'#556291',.43);
  circle(0,0,2.35,shade);done();
- at(lean,-94,1,1,-Math.atan2(elbow-lean,Y+94));
+ at(lean,-97,1,1,-Math.atan2(elbow-lean,Y+97));
  path('M-5 -1Q-8 10 -11 18Q-6 22 4 19L5 -1Z',grad(0,19,'#131944','#344888'));
  path('M-10 16Q-4 20 4 17',null,silk,1.12);done();
  a=-Math.atan2(palm-elbow,V-Y);
@@ -518,21 +527,21 @@ function girl(){
  }
  sleeve(1);
  let angle=side*(-.61*head+.045*sin(t*2.15-.58)+.077*gather-.028*lift+walk*(.037*cos(phase*2-1.06)-.03));
- at(lean,-98);
- at(-7*side*cos(angle)+5*sin(angle),-7*sin(angle)-5*cos(angle));plait(t,angle,song,walk,facing);done();
+ at(lean,-101);
+ at(headScale*(-7*side*cos(angle)+5*sin(angle)),headScale*(-7*sin(angle)-5*cos(angle)));plait(t,angle,song,walk,facing);done();
  at(-3*side,0);
  garmentRibbon(t,66+rig.speed*20,19-rig.speed*11-rig.gust*32,5.2,'#c87a35',1.46,facing);
  garmentRibbon(t,79+rig.speed*18+4*sin(t*3),10-rig.speed*17-rig.gust*29,4.2,'#f2b453',0,facing);done();
- at(0,0,1,1,angle);
+ at(0,0,headScale,headScale,angle);
  c.save();fade(1-ease(.55,1,rig.back));c.drawImage(portrait,-21.1,-29.55,40.4,34.26);done();
  backHead();
  done();done();
- path('M'+(lean-4)+' -99Q'+(lean-13)+' -96 -7 -76L7 -76Q'+(lean+14)+' -91 '+(lean+3)+' -99Z',night);
+ path('M'+(lean-4)+' -102Q'+(lean-13)+' -99 -7 -76L7 -76Q'+(lean+14)+' -94 '+(lean+3)+' -102Z',night);
  robe(t,phase,song,walk);
  path('M-8 -79Q0 -76 8 -79L8 -76Q1 -73 -8 -76Z',silk);
  diamond(2,-76,4,cream,.71);
  sleeve(-1);
- at(lean,-98);
+ at(lean,-101);
  path('M-8 -2Q-3 1 6 -1L5 2Q1 6 -9 3Z',gold);
  path('M-8 1Q-13 7 -18 12Q-1 16 7 4Z','#23346c');
  path('M-18 11Q-5 15 7 3',null,silk,.81);
@@ -660,7 +669,7 @@ function keycap(X,txt,w=27){
  label(txt,X,.8,txt.length>1?13:15,'#fff9e9','Georgia,serif')
 }
 function hints(){
- if(touch||intro<=0)return;
+ if(document.body.classList.contains('touch')||intro<=0)return;
  at(553,598);fade(intro);
  rect(-576,-70,1152,124,grad(-70,54,'#10203000','#10203896','#15253777'));
  keycap(-153,'←');keycap(-120,'→');label('/',-94,1,16,'#f7eac3');keycap(-68,'A');keycap(-35,'D');
@@ -672,7 +681,7 @@ function indicator(X,Y){
  at(X,Y+sin(time*3)*3);
  circle(0,0,20,'#fffbedef','#ad7a34',1);
  ring(0,0,23,'#fff7de',1.2);
- label(touch?'♫':'E',0,1,22,'#966323','Georgia,serif');
+ label(document.body.classList.contains('touch')?'♫':'E',0,1,22,'#966323','Georgia,serif');
  diamond(0,29,5,'#ad7a34',1);
  done()
 }
@@ -682,7 +691,7 @@ function progress(){
  roundbox(-18,-18,176,36,18,'#fffdf0d1','#9785657d');
  for(let i=0;i<3;i++){
  at(i*31,0);
- let got=stars[i].t;
+ let got=stars[i].t&&time-stars[i].t>.84;
  path('M0 -12L3 -3L9 0L3 3L0 12L-3 3L-9 0L-3 -3Z',got?'#eca937':null,got?'#b07a29':'#7a7773',1.1);
  if(got)diamond(0,0,5,cream);done()
  }
@@ -704,20 +713,53 @@ function air(){
  else circle(X,Y,z,a>2?'#fffcdf':'#8172637e');
  done()
  }
- for(let i=0;i<9;i++){
- let u=740+i*21-((time*8+cam*.13)%1140),v=125+sin(i*53)*21+i*1.9;
- if(u<0)u+=1170;if(intro&&u<572)continue;
- at(u,v,.46+.21*sin(i),.55);let f=sin(time*3+i)*6;
- poly([[-15,-4+f],[-6,-5+f*.61],[0,0],[8,-8+f*.7],[17,-8+f],[7,-5+f*.7],[0,3],[-8,-3+f*.6]],'#48505ce0');done()
+ drawBirds()
+}
+// A flock crosses its valley, vanishes into mist, and rests between crossings.
+// x0 and x1 are coordinates on the painted panorama, never screen positions.
+const flocks=[
+ {x0:1095,x1:-185,delay:-4.8,duration:23,period:47,y:125,arc:-49,scale:.55,n:7},
+ {x0:2570,x1:1210,delay:3,duration:20,period:49,y:212,arc:-125,scale:.42,n:4},
+ {x0:3620,x1:2540,delay:12,duration:19,period:56,y:154,arc:-76,scale:.57,n:6}
+];
+function flight(route,now){
+ if(now<route.delay)return null;
+ const f=((now-route.delay)%route.period)/route.duration;
+ if(f>=1)return null;
+ return {u:mix(route.x0,route.x1,f),v:route.y+route.arc*sin(PI*f)+9*sin(TAU*f),
+   opacity:ease(0,.13,f)*ease(1,.83,f)}
+}
+function drawBirds(){
+ for(let route of flocks){
+ let bird=flight(route,time);
+ if(!bird)continue;
+ let base=bird.u-cam*scrollRatio;
+ if(base<-210||base>W+30)continue;
+ for(let i=0;i<route.n;i++){
+ let line=i%2?-1:1,n=Math.ceil(i/2);
+ let u=base+n*38+sin(i*63)*15+6*sin(time*.8+i);
+ let v=bird.v+line*n*11+5*sin(i*68+time*.69);
+ let size=route.scale*(.93+.23*cos(i*2.75));
+ let beat=time*(5.95+.35*cos(i))+i*2.8;
+ let wing=-6+10*sin(beat)*ease(-.45,.46,cos(time*1.13+i*.8));
+ let p=new Path2D();
+ p.moveTo(-16,wing);
+ p.quadraticCurveTo(-7,wing*.52-4,0,-.8);
+ p.quadraticCurveTo(8,wing*.66-5,17,wing-2);
+ p.quadraticCurveTo(8,wing*.51-1,1,2.2);
+ p.lineTo(-2,1.9);p.quadraticCurveTo(-8,wing*.48-1,-16,wing);
+ at(u,v,size,size,.12*cos(time*.62+i));
+ fade(bird.opacity*.81*(1-intro*.87*ease(562,479,u)*ease(172,257,u)*ease(105,151,v)));render(p,'#37495b');oval(-1.4,1.2,3.7,1.25,'#37495b');done()
+ }
  }
 }
 // The breeze, voice and chimes are synthesized locally after the first gesture.
 let audio,master,muted=false,echo;
 function unlock(){
- if(audio){if(audio.state==='suspended')audio.resume().catch(()=>{});return}
+ if(audio){if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});return}
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return;
- audio=new AC();
+ try{audio=new AC()}catch{return}
  master=audio.createGain();master.gain.value=muted?0:.66;master.connect(audio.destination);
  echo=audio.createDelay(1);echo.delayTime.value=.32;
  const feedback=audio.createGain();feedback.gain.value=.28;
@@ -764,18 +806,22 @@ function resetInput(){
  for(let id of ['left','right','sing'])$(id).classList.remove('on')
 }
 function reset(){
- resetInput();rig=newPose();time=0;cam=0;x=293;dir=1;vel=0;walk=0;stride=0;end=0;intro=1;started=false;miss=0;singing=0;sparks=[];ripples=[];motifs=0;zoom=0;
+ resetInput();rig=newPose();time=0;cam=0;x=293;dir=1;vel=0;walk=0;stride=0;end=0;intro=1;started=false;miss=0;singing=0;sparks=[];ripples=[];motifs=0;zoom=0;look=0;
  for(let item of [...stars,...beds])item.t=0;
  $('again').hidden=true
 }
 function nearby(){return beds.find(b=>!b.t&&abs(x-b.x)<144)}
-function unfinished(){return [...stars,...beds].filter(b=>!b.t).sort((a,b)=>abs(x-a.x)-abs(x-b.x))[0]}
+function unfinished(){
+ let closest=null;
+ for(const b of beds)if(!b.t&&(!closest||abs(x-b.x)<abs(x-closest.x)))closest=b;
+ return closest||stars.find(s=>!s.t)
+}
 function sing(){
- if(singing>.28||end&&end<5.8)return;
+ if(!ready||singing>.12||end&&end<5.8)return;
  started=true;singing=1.85;wave(x,1.9);
  let b=nearby(),final=false;
  if(b){
- b.t=time||.001;dir=x<=b.x?1:-1;
+ b.t=time||.001;b.anchor=b.x-cam+cam*scrollRatio;dir=x<=b.x?1:-1;
  burst(b.x,ground(b.x)-54,51,true);
  [440,554.37,659.25,880,1108.73].forEach((f,i)=>note(f,.25+i*.16,2.25,.067))
  }else if(x>=altar-157&&!end){
@@ -798,7 +844,7 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',resetInput);
 document.addEventListener('visibilitychange',()=>{
  resetInput();
- if(audio){if(document.hidden)audio.suspend().catch(()=>{});else unlock()}
+ last=performance.now();if(audio){if(document.hidden)audio.suspend().catch(()=>{});else unlock()}
 });
 document.addEventListener('pointerdown',e=>{
  if(e.pointerType==='touch')document.body.classList.add('touch');
@@ -815,6 +861,7 @@ for(let id of ['left','right','sing']){
  }
 }
 document.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('orientationchange',resetInput);
 $('sound').onclick=()=>{
  unlock();muted=!muted;
  if(master)master.gain.setTargetAtTime(muted?0:.66,audio.currentTime,.034);
@@ -845,16 +892,20 @@ function update(dt){
  let d=Number(keys.has('ArrowRight')||keys.has('KeyD')||held.includes('right'))-Number(keys.has('ArrowLeft')||keys.has('KeyA')||held.includes('left'));
  if(singing>.38||end&&end<5.8)d=0;
  if(d)dir=d;
- vel=mix(vel,d*189*(d&&d*rig.turn<-.12?.14:1),1-Math.exp(-15*dt));
+ vel=mix(vel,d*174*(d&&d*rig.turn<-.12?.14:1),1-Math.exp(-15*dt));
  let prev=x;
- x=clamp(x+vel*dt,55,altar+30);
- walk=mix(walk,clamp(abs(x-prev)/(dt*182+.0001)),1-Math.exp(-20*dt));
+ x=clamp(x+vel*dt,128,altar+30);
+ walk=mix(walk,clamp(abs(x-prev)/(dt*173+.0001)),1-Math.exp(-20*dt));
  animate(dt,x-prev);
- cam=mix(cam,clamp(x-401,0,L-W),1-Math.exp(-6*dt));
+ // Ease the framing towards the direction of travel. A stationary singer keeps her framing.
+ if(d)look=mix(look,d<0?1:0,1-Math.exp(-dt*1.45));
+ let target=clamp(x-428-184*look,0,L-W);
+ let delta=(target-cam)*(1-Math.exp(-6*dt));
+ cam+=clamp(delta,-dt*246,dt*246);
  for(let i=0;i<stars.length;i++){
  let s=stars[i];
  if(!s.t&&abs(s.x-x)<43){
- s.t=time;chime(i);burst(s.x,s.y,34)
+ s.t=time||.001;s.lift=s.y+sin(time*2)*6;chime(i);burst(s.x,s.lift,34)
  }
  }
  if(miss&&!unfinished())miss=0;
@@ -892,12 +943,12 @@ function shrine(){
  done()
 }
 function guide(){
- if(singing>0||end)return;
+ if(singing>.12||end)return;
  let b=nearby();
- if(b)indicator(b.x-cam,ground(b.x)-209);
- else if(x>=altar-157&&!miss)indicator(altar-cam,ground(altar)-213);
+ if(b)indicator(b.x-cam,ground(b.x)-181);
+ else if(x>=altar-157&&!miss)indicator(palm(),ground(altar)-183);
  let lost=unfinished();
- if(!lost||!miss||abs(lost.x-x)<144)return;
+ if(!lost||!miss||b)return;
  let u=clamp(lost.x-cam,54,W-54),v=329;
  at(u,v+sin(time*3)*4,lost.x>x?-1:1,1);
  circle(0,0,25,'#fffbedeb','#b58b4a');
@@ -908,8 +959,17 @@ function guide(){
 const wash=sheet(W,H),wc=wash.getContext('2d'),grain=ctx.createPattern(texture,'repeat');
 function scenery(col){
  for(let l of layers){
- let u=cam*scrollRatio*4/3;
+ let u=clamp(cam*scrollRatio*4/3,0,l[col].width-W*4/3);
  c.drawImage(l[col],u,0,W*4/3,H*4/3,0,0,W,H)
+ }
+}
+// The final point of collection is a fixed HUD slot, even during a song zoom.
+function pickupTrail(){
+ for(let i=0;i<stars.length;i++){
+ let s=stars[i];if(!s.t||time-s.t>=.9)continue;
+ let k=clamp((time-s.t)/.9),e=ease(0,1,k);
+ let u=(s.x-cam)+(s.x-x)*zoom,v=s.lift+(s.lift-407)*zoom;
+ light(mix(u,42+i*31,e),mix(v,51,e)-65*sin(e*PI),mix(1+zoom,.33,e))
  }
 }
 function draw(){
@@ -929,28 +989,27 @@ function draw(){
  }
  }
  air();reflection();water();shrine();
- for(let s of stars){
- if(!s.t)continue;
- else if(time-s.t<.95){
- let k=(time-s.t)/.95;
- light(mix(s.x-cam,42+stars.indexOf(s)*31,k*k),mix(s.y,51,k)-83*sin(k*PI),1-k*.68)
- }
- }
  spiritLayer();fireflies();motes();drift();bank();ctx.restore();
  c.save();c.globalCompositeOperation='overlay';c.globalAlpha=.23;
  c.fillStyle=grain;c.fillRect(0,0,W,H);done();
  if(end>0&&end<3){c.save();fade(.23*sin(PI*end/3));rect(0,0,W,H,'#fff4c5');done()}
- title(376,191,intro);hints();progress();guide()
+ title(376,191,intro);hints();progress();guide();pickupTrail()
 }
 let last=performance.now();
 function loop(now){
- const dt=clamp((now-last)/1000,0,.065);last=now;
- update(dt);draw();requestAnimationFrame(loop)
+ let dt=clamp((now-last)/1000,0,.12);last=now;
+ if(!document.hidden){
+  // Resolve motion with the same time step on high and low refresh-rate displays.
+  let ticks=max(1,Math.ceil(dt*90));
+  if(dt>0)for(let i=0;i<ticks;i++)update(dt/ticks);
+  draw()
+ }
+ requestAnimationFrame(loop)
 }
 Promise.all(panels.map(url=>new Promise((accept,fail)=>{
  let im=new Image();im.onload=()=>accept(im);im.onerror=fail;im.src=url
 }))).then(art=>{
- portrait=art[3];openScroll(art);panels.length=0;
+ portrait=art[3];openScroll(art);panels.length=0;ready=true;
  last=performance.now();requestAnimationFrame(loop)
 }).catch(err=>{console.error(err);label("画卷加载失败，请刷新重试",576,324,23,ink)})
 </script>
